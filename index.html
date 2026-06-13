@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Neon Tic Tac Toe</title>
+
+<style>
+*{
+margin:0;
+padding:0;
+box-sizing:border-box;
+font-family:Arial, sans-serif;
+}
+
+body{
+height:100vh;
+display:flex;
+justify-content:center;
+align-items:center;
+background:radial-gradient(circle at top,#1b1464,#09021d);
+overflow:hidden;
+color:white;
+}
+
+.screen{
+width:100%;
+max-width:420px;
+padding:20px;
+text-align:center;
+}
+
+.hidden{
+display:none;
+}
+
+h1{
+font-size:40px;
+margin-bottom:30px;
+text-shadow:0 0 15px #00bfff;
+}
+
+.start-btn,
+.restart-btn{
+padding:15px 30px;
+border:none;
+border-radius:50px;
+font-size:20px;
+cursor:pointer;
+color:white;
+background:linear-gradient(45deg,#00bfff,#8a2be2);
+box-shadow:0 0 20px #00bfff;
+}
+
+.game-header{
+margin-bottom:20px;
+}
+
+.vs{
+font-size:28px;
+font-weight:bold;
+margin-bottom:15px;
+}
+
+.player{
+color:#00cfff;
+}
+
+.computer{
+color:#ffb3d9;
+}
+
+.board-wrapper{
+position:relative;
+width:100%;
+max-width:360px;
+margin:auto;
+}
+
+.board{
+display:grid;
+grid-template-columns:repeat(3,1fr);
+grid-template-rows:repeat(3,1fr);
+gap:4px;
+border:3px solid #ff4cff;
+border-radius:15px;
+padding:4px;
+background:rgba(255,255,255,.05);
+box-shadow:0 0 20px #ff4cff;
+aspect-ratio:1;
+}
+
+.cell{
+display:flex;
+justify-content:center;
+align-items:center;
+font-size:60px;
+font-weight:bold;
+cursor:pointer;
+background:rgba(0,0,0,.15);
+color:white;
+}
+
+.cell.o{
+color:#00cfff;
+text-shadow:0 0 15px #00cfff;
+}
+
+.cell.x{
+color:#ffd4ff;
+text-shadow:0 0 15px #ffb6ff;
+}
+
+#line{
+position:absolute;
+height:6px;
+background:#8fe7ff;
+box-shadow:0 0 20px #8fe7ff;
+transform-origin:left center;
+display:none;
+border-radius:10px;
+}
+
+.status{
+margin-top:20px;
+font-size:22px;
+}
+
+.restart-btn{
+margin-top:20px;
+font-size:18px;
+}
+
+@media(max-width:480px){
+.cell{
+font-size:50px;
+}
+}
+</style>
+</head>
+<body>
+
+<!-- HOME -->
+<div id="home" class="screen">
+<h1>Start Game</h1>
+<button class="start-btn" onclick="startGame()">START GAME</button>
+</div>
+
+<!-- GAME -->
+<div id="game" class="screen hidden">
+
+<div class="game-header">
+<div class="vs">
+<span class="player">O PLAYER</span>
+&nbsp; VS &nbsp;
+<span class="computer">X COMPUTER</span>
+</div>
+</div>
+
+<div class="board-wrapper">
+<div id="line"></div>
+
+<div class="board" id="board">
+<div class="cell" data-index="0"></div>
+<div class="cell" data-index="1"></div>
+<div class="cell" data-index="2"></div>
+<div class="cell" data-index="3"></div>
+<div class="cell" data-index="4"></div>
+<div class="cell" data-index="5"></div>
+<div class="cell" data-index="6"></div>
+<div class="cell" data-index="7"></div>
+<div class="cell" data-index="8"></div>
+</div>
+</div>
+
+<div class="status" id="status">
+Your Turn
+</div>
+
+<button class="restart-btn" onclick="resetGame()">
+Restart
+</button>
+
+</div>
+
+<script>
+
+const home=document.getElementById("home");
+const game=document.getElementById("game");
+const board=document.getElementById("board");
+const statusTxt=document.getElementById("status");
+const line=document.getElementById("line");
+
+let cells=document.querySelectorAll(".cell");
+let state=["","","","","","","","",""];
+let gameOver=false;
+
+function startGame(){
+home.classList.add("hidden");
+game.classList.remove("hidden");
+}
+
+const wins=[
+[0,1,2],
+[3,4,5],
+[6,7,8],
+[0,3,6],
+[1,4,7],
+[2,5,8],
+[0,4,8],
+[2,4,6]
+];
+
+cells.forEach(cell=>{
+cell.addEventListener("click",playerMove);
+});
+
+function playerMove(){
+const idx=this.dataset.index;
+
+if(state[idx]!=="" || gameOver) return;
+
+makeMove(idx,"O");
+
+if(checkWinner("O")){
+statusTxt.innerHTML="You Win!";
+gameOver=true;
+return;
+}
+
+if(isDraw()){
+statusTxt.innerHTML="Draw!";
+gameOver=true;
+return;
+}
+
+statusTxt.innerHTML="Computer Thinking...";
+
+setTimeout(computerMove,500);
+}
+
+function computerMove(){
+
+if(gameOver) return;
+
+let empty=[];
+
+state.forEach((v,i)=>{
+if(v==="") empty.push(i);
+});
+
+if(empty.length===0) return;
+
+let move=empty[Math.floor(Math.random()*empty.length)];
+
+makeMove(move,"X");
+
+if(checkWinner("X")){
+statusTxt.innerHTML="Computer Wins!";
+gameOver=true;
+return;
+}
+
+if(isDraw()){
+statusTxt.innerHTML="Draw!";
+gameOver=true;
+return;
+}
+
+statusTxt.innerHTML="Your Turn";
+}
+
+function makeMove(index,player){
+state[index]=player;
+cells[index].textContent=player;
+cells[index].classList.add(player.toLowerCase());
+}
+
+function checkWinner(player){
+
+for(let combo of wins){
+
+const [a,b,c]=combo;
+
+if(
+state[a]===player &&
+state[b]===player &&
+state[c]===player
+){
+drawLine(combo);
+return true;
+}
+}
+return false;
+}
+
+function isDraw(){
+return state.every(x=>x!=="");
+}
+
+function drawLine(combo){
+
+const positions={
+0:[16.5,16.5],
+1:[50,16.5],
+2:[83.5,16.5],
+3:[16.5,50],
+4:[50,50],
+5:[83.5,50],
+6:[16.5,83.5],
+7:[50,83.5],
+8:[83.5,83.5]
+};
+
+const first=positions[combo[0]];
+const last=positions[combo[2]];
+
+const dx=last[0]-first[0];
+const dy=last[1]-first[1];
+
+const length=Math.sqrt(dx*dx+dy*dy);
+const angle=Math.atan2(dy,dx)*180/Math.PI;
+
+line.style.display="block";
+line.style.left=first[0]+"%";
+line.style.top=first[1]+"%";
+line.style.width=length+"%";
+line.style.transform=`rotate(${angle}deg)`;
+}
+
+function resetGame(){
+
+state=["","","","","","","","",""];
+gameOver=false;
+
+cells.forEach(c=>{
+c.textContent="";
+c.classList.remove("o");
+c.classList.remove("x");
+});
+
+line.style.display="none";
+statusTxt.innerHTML="Your Turn";
+}
+
+</script>
+
+</body>
+</html>
